@@ -15,4 +15,6 @@ Independently, functions defined within each module were written such that they 
 
 # Analysis  
 
-The analysis portion of the ClarityViz pipeline can be 
+## Downloading images from the NeuroData servers
+
+### get_raw_brain
