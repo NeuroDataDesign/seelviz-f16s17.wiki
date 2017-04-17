@@ -75,7 +75,7 @@ Independently, functions defined within each module were written such that they 
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Parameter: save (Boolean on whether to save a local copy of the image, defaults to False)  
 * Parameter: output_path (String representation to output path for where to save file if save = True)  
-* Return: refImg (The atlas average channel as an sitk image)
+* Return: refImg (The atlas annotation channel as an sitk image)
 
         def get_atlas_annotate(cert_path, save=False, output_path=None):
             """
@@ -96,3 +96,35 @@ Independently, functions defined within each module were written such that they 
             if save:
                 imgWrite(refImg, str(output_path))
             return refImg
+
+### get_registered  
+* Parameter: token (String representation of a **registered brain** on NeuroData's servers)  
+* Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
+* Return: download (The downloaded registered brain as an sitk image)
+
+
+        def get_registered(token, cert_path):
+            """
+            Gets a copy of the already-registered brain from the NeuroData servers.  This is the equivalent of the inAnnoImg
+            that Kwame uploads after he completes registration.  Must be on this list: https://dev.neurodata.io/nd/ca/public_tokens/
+            :param token: The token for the registered brain of interest.
+            :param cert_path: Certification path for access to NeuroData.
+            :return inAnnoImg: The SITK image of inAnnoImg that results after LDDMM. 
+            """
+                    
+            # Load certification and server details
+            registeredToken = token;
+            server = "dev.neurodata.io";
+            userToken = txtRead(cert_path).strip()
+    
+            print("Getting registered brain from server...");
+    
+            download = imgDownload(registeredToken, server=server, userToken=userToken);
+    
+            print("Saving local copy of registered brain...");
+    
+            # Saving registered image
+            location = "img/" + token + "_regis.nii"
+            imgWrite(download, str(location));
+    
+            return download;
