@@ -130,3 +130,124 @@ Independently, functions defined within each module were written such that they 
             return download;
 
 ##  Function for LDDMM registration (see Jupyter example [here](https://github.com/neurodata/ndreg/blob/master/doc/s275_Registration.ipynb))
+
+### register
+
+        def register(token, cert_path, orientation, resolution=5, raw_im=None, atlas=None, annotate=None):
+            """
+            Saves fully registered brain as token + '_regis.nii' and annotated atlas as '_anno.nii'.
+            :param token: The token for the brain of interest.
+            :param cert_path: Certification path
+            :param orientation: The orientation of the brain (e.g. LSA, RPS).
+            :param resolution: Desired resolution of the image (1 - 5).
+            :param raw_im: Defaults to None, can take a copy of a brain image from get_raw_brain.
+            :param atlas: Defaults to None, can take a copy of the atlas reference image ("average" channel).
+            :param annotate: Defaults to None, can take a copy of the atlas annotated image ("annotated" channel).
+            :return:
+            """
+    
+            # Load certification and find raw atlas/annotated channel/raw data
+            refToken = "ara3"
+            server = "dev.neurodata.io"
+            userToken = txtRead(cert_path).strip()
+
+            print("Getting data from server...");
+    
+            if raw_im == None:
+                inImg = imgDownload(token, resolution=resolution, server=server, userToken=userToken)
+            else:
+                inImg = raw_im;
+    
+            if atlas == None:
+                refImg = imgDownload(refToken, channel="average", server=server, userToken=userToken)
+            else:
+                refImg = atlas;
+    
+            if annotate == None:
+                refAnnoImg = imgDownload(refToken, channel="annotation", server=server, userToken=userToken)
+            else:
+                refAnnoImg = annotate;
+        
+            print inImg.GetSize();
+            print refImg.GetSize();
+
+            global original_spacing;
+            original_spacing = original_spacing + inImg.GetSpacing();
+
+            inImg.SetSpacing(np.array(inImg.GetSpacing())*1000) ### wtf??
+
+            print("Finished data acquisition...");
+    
+            # resampling CLARITY image
+            inImg = imgResample(inImg, spacing=refImg.GetSpacing())
+
+            # reorienting CLARITY image
+            inImg = imgReorient(inImg, orientation, "RSA")
+
+            # Thresholding
+            (values, bins) = np.histogram(sitk.GetArrayFromImage(inImg), bins=100, range=(0, 500))
+
+            counts = np.bincount(values)
+            maximum = np.argmax(bins)
+            print(maximum)
+            print(counts)
+
+            lowerThreshold = maximum
+            upperThreshold = sitk.GetArrayFromImage(inImg).max() + 1
+
+            print("lower and upper thresholds:");
+            print(lowerThreshold)
+            print(upperThreshold)
+
+            inImg = sitk.Threshold(inImg, lowerThreshold, upperThreshold, lowerThreshold) - lowerThreshold
+
+            # Generating CLARITY mask
+            print("Begin CLARITY mask generation...");
+            (values, bins) = np.histogram(sitk.GetArrayFromImage(inImg), bins=1000)
+            cumValues = np.cumsum(values).astype(float)
+            cumValues = (cumValues - cumValues.min()) / cumValues.ptp()
+
+            maxIndex = np.argmax(cumValues > 0.95) - 1
+            threshold = bins[maxIndex]
+
+            inMask = sitk.BinaryThreshold(inImg, 0, threshold, 1, 0)
+
+            # Affine Transformation
+            print("Begin affine transformation...");
+            spacing = [0.1, 0.1, 0.1]
+            refImg_ds = imgResample(refImg, spacing=spacing)
+
+            inImg_ds = imgResample(inImg, spacing=spacing)
+
+            inMask_ds = imgResample(inMask, spacing=spacing, useNearest=True)
+    
+            print inImg_ds.GetSize()
+            print refImg_ds.GetSize()
+
+            affine = imgAffineComposite(inImg_ds, refImg_ds, inMask=inMask_ds, iterations=100, useMI=True, verbose=True)
+
+            inImg_affine = imgApplyAffine(inImg, affine, size=refImg.GetSize())
+
+            inMask_affine = imgApplyAffine(inMask, affine, size=refImg.GetSize(), useNearest=True)
+
+            # LDDMM Registration
+            print("Begin LDDMM...");
+            inImg_ds = imgResample(inImg_affine, spacing=spacing)
+            inMask_ds = imgResample(inMask_affine, spacing=spacing, useNearest=True)
+            (field, invField) = imgMetamorphosisComposite(inImg_ds, refImg_ds, inMask=inMask_ds, alphaList=[0.05, 0.02, 0.01],
+                                                  useMI=True, iterations=100, verbose=True)
+            inImg_lddmm = imgApplyField(inImg_affine, field, size=refImg.GetSize())
+            inMask_lddmm = imgApplyField(inMask_affine, field, size=refImg.GetSize(), useNearest=True)
+
+            # Saving registered image
+            location = "img/" + token + "_regis.nii"
+            imgWrite(inImg_lddmm, str(location))
+
+            # Saving annotations
+            location = "img/" + token + "_anno.nii"
+            imgWrite(refAnnoImg, str(location))
+    
+            #debugging:
+            print "Completed registration!"
+    
+            return inImg_lddmm, refAnnoImg
