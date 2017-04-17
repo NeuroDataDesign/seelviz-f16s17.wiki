@@ -1,0 +1,47 @@
+# Introduction
+
+The ClarityViz 1.0.1 module has two main components - the Analysis module and the Tractography module.  The Analysis module includes functions to:  
+
+1. Download and save raw images, atlases, and registered images from the NeuroData servers.  
+2. Generate visualizations (saved as htmls) for the registered brain images.  
+
+The Tractography module includes functions to:  
+
+1.  Load a local .nii file and convert it into a TIFF stack in a given folder.
+2.  Load a folder filled with TIFF stacks as a numpy array.
+3.  Convert a numpy array into a structure tensor for use in tractography.
+
+Independently, functions defined within each module were written such that they can be used directly within Python 2 scripts or Jupyter notebook environments.  This Wiki page links to other pages that describe the details behind each function.
+
+# Analysis  
+
+## Downloading images from the NeuroData servers
+
+### get_raw_brain  
+* Parameter: inToken (String representation of a raw brain on NeuroData's servers)  
+* Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
+* Parameter: resolution (Resolution to download brain, defaults to 5)  
+* Parameter: save (Boolean on whether to save a local copy of the image, defaults to False)  
+* Parameter: output_path (String representation to output path for where to save file if save = True)  
+* Return: inImg (The brain of interest as an sitk image)
+
+    def get_raw_brain(inToken, cert_path, resolution=5, save=False, output_path=None):
+    """
+    Gets raw brain from inToken from NeuroData servers (must be valid token).
+    :param inToken: The token for the brain of interest, from NeuroData.
+    :param cert_path: "/cis/project/clarity/code/ndreg/userToken.pem" Path to the pem certificate.
+    :param save: Boolean that determines whether to save a local copy, defaults to false
+    :param output_path: Path to save the local brain image, defaults to none.
+    :return inImg: The brain image of interest.
+    """
+    server = "dev.neurodata.io"
+    userToken = txtRead(cert_path).strip()
+    
+    inImg = imgDownload(inToken, resolution=5, server=server, userToken=userToken)
+    # Saving raw image
+    if output_path == None:
+        output_path = inToken + "_raw.nii"
+    if save:
+        imgWrite(inImg, str(output_path))
+
+    return inImg
