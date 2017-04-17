@@ -15,7 +15,7 @@ Independently, functions defined within each module were written such that they 
 
 # Analysis  
 
-## Downloading images from the NeuroData servers
+## Functions for downloading images from the NeuroData servers
 
 ### get_raw_brain  
 * Parameter: inToken (String representation of a raw brain on NeuroData's servers)  
