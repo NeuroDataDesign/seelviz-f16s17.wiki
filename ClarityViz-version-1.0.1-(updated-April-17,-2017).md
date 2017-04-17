@@ -128,3 +128,5 @@ Independently, functions defined within each module were written such that they 
             imgWrite(download, str(location));
     
             return download;
+
+##  Function for LDDMM registration (see Jupyter example [here](https://github.com/neurodata/ndreg/blob/master/doc/s275_Registration.ipynb))
