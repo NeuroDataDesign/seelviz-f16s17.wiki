@@ -18,7 +18,7 @@ Independently, functions defined within each module were written such that they 
 ## Functions for downloading images from the NeuroData servers
 
 ### get_raw_brain  
-Gets a raw brain with its default channel from the NeuroData servers.   Note that all download functions requires the path to a .pem file containing a key for accessing NeuroData's servers.  To create an account and make a .pem file [here](https://dev.neurodata.io/nd/ocp/accounts/login/).
+Gets a raw brain with its default channel from the NeuroData servers.   Note that all download functions requires the path to a .pem file containing a key for accessing NeuroData's servers.  To create an account and make a .pem file go [here](https://dev.neurodata.io/nd/ocp/accounts/login/).
 
 * Parameter: inToken (String representation of a raw brain on NeuroData's servers)
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
