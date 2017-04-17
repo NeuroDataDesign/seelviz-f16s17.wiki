@@ -26,14 +26,6 @@ Independently, functions defined within each module were written such that they 
 * Return: inImg (The brain of interest as an sitk image)
 
     def get_raw_brain(inToken, cert_path, resolution=5, save=False, output_path=None):
-    """
-    Gets raw brain from inToken from NeuroData servers (must be valid token).
-    :param inToken: The token for the brain of interest, from NeuroData.
-    :param cert_path: "/cis/project/clarity/code/ndreg/userToken.pem" Path to the pem certificate.
-    :param save: Boolean that determines whether to save a local copy, defaults to false
-    :param output_path: Path to save the local brain image, defaults to none.
-    :return inImg: The brain image of interest.
-    """
     server = "dev.neurodata.io"
     userToken = txtRead(cert_path).strip()
     
@@ -45,3 +37,5 @@ Independently, functions defined within each module were written such that they 
         imgWrite(inImg, str(output_path))
 
     return inImg
+
+
