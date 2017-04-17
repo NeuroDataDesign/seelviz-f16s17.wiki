@@ -30,7 +30,6 @@ Independently, functions defined within each module were written such that they 
     userToken = txtRead(cert_path).strip()
     
     inImg = imgDownload(inToken, resolution=5, server=server, userToken=userToken)
-    # Saving raw image
     if output_path == None:
         output_path = inToken + "_raw.nii"
     if save:
