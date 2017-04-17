@@ -1260,7 +1260,7 @@ Helper function to generate Gaussian kernels.
             return np.divide(k, np.sum(np.abs(k)));
 
 ### generate_FSL_structure_tensor
-Generates the FSL format structure tensor for use in visualizing fibers and tractography.
+Generates the FSL format structure tensor for use in visualizing fibers and tractography.  The main pipeline from their MATLAB scripts can be obtained [here](http://capture-clarity.org/clarity-based-tractography/).
 
 * Parameter: img_data (numpy array from TIFF_stack_to_array)  
 * Parameter: filename (output filename for saving results)
