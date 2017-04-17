@@ -18,6 +18,8 @@ Independently, functions defined within each module were written such that they 
 ## Functions for downloading images from the NeuroData servers
 
 ### get_raw_brain  
+Gets a raw brain with its default channel from the NeuroData servers.   Note that all download functions requires the path to a .pem file containing a key for accessing NeuroData's servers.  To create an account and make a .pem file [here](https://dev.neurodata.io/nd/ocp/accounts/login/).
+
 * Parameter: inToken (String representation of a raw brain on NeuroData's servers)
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Parameter: resolution (Resolution to download brain, defaults to 5)  
@@ -46,6 +48,8 @@ Independently, functions defined within each module were written such that they 
             return inImg
 
 ### get_atlas_brain  
+Gets the average channel atlas brain (currently [Allen Rat Atlas version 3](http://help.brain-map.org/display/mousebrain/Documentation)) from the NeuroData servers, for use for showing the raw images of the reference atlas.
+
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Parameter: save (Boolean on whether to save a local copy of the image, defaults to False)  
 * Parameter: output_path (String representation to output path for where to save file if save = True)  
@@ -72,6 +76,8 @@ Independently, functions defined within each module were written such that they 
             return refImg
 
 ### get_atlas_annotate  
+Gets the annotation channel atlas from the NeuroData servers, for use later on when we need to find the regions present in a registered and aligned brain image.
+
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Parameter: save (Boolean on whether to save a local copy of the image, defaults to False)  
 * Parameter: output_path (String representation to output path for where to save file if save = True)  
@@ -98,10 +104,11 @@ Independently, functions defined within each module were written such that they 
             return refImg
 
 ### get_registered  
+If a brain token was already registered (publicly available tokens which include already-registered brains can be checked at this link [here](https://dev.neurodata.io/nd/ca/public_tokens/), the processing and visualizations can be generated much more quickly by avoiding running the LDDMM process.  We do this by downloading the already-LDDMM'd results from the NeuroData servers.
+
 * Parameter: token (String representation of a **registered brain** on NeuroData's servers)  
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Return: download (The downloaded registered brain as an sitk image)
-
 
         def get_registered(token, cert_path):
             """
