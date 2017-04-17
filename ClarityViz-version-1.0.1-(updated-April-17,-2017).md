@@ -45,5 +45,28 @@ Independently, functions defined within each module were written such that they 
 
             return inImg
 
-### get_atlas_brain
+### get_atlas_brain  
+* Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
+* Parameter: save (Boolean on whether to save a local copy of the image, defaults to False)  
+* Parameter: output_path (String representation to output path for where to save file if save = True)  
+* Return: refImg (The atlas average channel as an sitk image)
 
+        def get_atlas(cert_path, save=False, output_path=None):
+            """
+            Gets average channel atlas from NeuroData servers (defaults to ara3).
+            :param save: Boolean that determines whether to save a local copy, defaults to false
+            :param cert_path: "/cis/project/clarity/code/ndreg/userToken.pem" Path to the pem certificate.
+            :param output_path: Path to save a copy of the atlas image, defaults to none.
+            :return refImg: The average atlas image.
+            """
+            refToken = "ara3"
+            server = "dev.neurodata.io"
+            userToken = txtRead(cert_path).strip()
+            
+            refImg = imgDownload(refToken, channel="average", server=server, userToken=userToken)
+            # Saving annotations
+            if output_path == None:
+                output_path = "atlas/ara3_average.nii"
+            if save:
+                imgWrite(refImg, str(output_path))
+            return refImg
