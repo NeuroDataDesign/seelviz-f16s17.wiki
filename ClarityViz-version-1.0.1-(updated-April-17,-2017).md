@@ -289,7 +289,12 @@ Independently, functions defined within each module were written such that they 
     
             return im_clahe
 
-        def downsample(im, num_points=10000, optimize=True):
+***  downsample  
+* Parameter: im (Numpy array representing brain after im_clahe, or can be loaded from .nii)  
+* Parameter: num_points (Number of final "brightest points" maximum to consider in the later CSVs).
+* Return: points (numpy array with x, y, z, regionID).
+
+        def downsample(im, num_points=10000):
             """
             Function to extract points data from a np array representing a brain (i.e. an object loaded
             from a .nii file).
