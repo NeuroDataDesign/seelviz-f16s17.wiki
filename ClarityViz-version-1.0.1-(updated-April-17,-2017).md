@@ -136,9 +136,11 @@ If a brain token was already registered (publicly available tokens which include
     
             return download;
 
-##  Function for LDDMM registration (see Jupyter example [here](https://github.com/neurodata/ndreg/blob/master/doc/s275_Registration.ipynb))
+##  Function for LDDMM registration
 
 ### register
+Manually register a raw brain with LDDMM following the ndreg processing tutorials (see Jupyter example [here](https://github.com/neurodata/ndreg/blob/master/doc/s275_Registration.ipynb)).  This process is time intensive and requires significant memory.
+
 * Parameter: token (String representation of a raw brain on NeuroData's servers)  
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Parameter: orientation (String representation of orientation (such as LSA, RPS, etc).
@@ -376,6 +378,8 @@ Downsample randomly selects "num_points" of the brightest points from the origin
             return points
 
 ###  save_points
+This helper function saves the points numpy array input as a CSV for use later in the pipeline.
+
 * Parameter: points (numpy array with x, y, z, brightness, from downsample function)  
 * Parameter: output_path (location of where to save points CSV).
 
@@ -393,6 +397,8 @@ Downsample randomly selects "num_points" of the brightest points from the origin
 ##  Functions for plotting
 
 ###  generate_pointcloud
+The most naive plot, a point-cloud representation of however many brightest points were subsampled from the CSV.  An example  [here](http://nbviewer.jupyter.org/github/NeuroDataDesign/seelviz/blob/gh-pages/Tony/html/april10/s275_to_ara3_pointcloud.html) is the result for s275 (note that s275 was a subset of a brain).
+
 * Parameter: points_path (filepath to CSV from save_points)  
 * Parameter: output_path (location of where to save pointcloud html).
 
