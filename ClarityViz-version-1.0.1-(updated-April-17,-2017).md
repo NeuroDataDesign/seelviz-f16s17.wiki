@@ -1,6 +1,6 @@
 # Introduction
 
-The ClarityViz 1.0.1 module has two main components - the Analysis module and the Tractography module.  The Analysis module includes functions to:  
+The ClarityViz 1.0.1 module has two main components - the [Analysis module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/Tony/scripts/april10/analysis3.py) and the [Tractography module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/algorithms/tractography.py).  The Analysis module includes functions to:  
 
 1. Download and save raw images, atlases, and registered images from the NeuroData servers.  
 2. Generate visualizations (saved as htmls) for the registered brain images.  
@@ -260,6 +260,8 @@ Independently, functions defined within each module were written such that they 
 ##  Functions for data processing
 
 ###  apply_CLAHE
+This method applies openCV's contrast-limited adaptive histogram equalization to increase the difference between regions of the brain.  An explanation of the CLAHE method can be read [here](http://docs.opencv.org/3.1.0/d5/daf/tutorial_py_histogram_equalization.html).  
+
 * Parameter: input_path (String to path of registered .nii of the brain)  
 * Return: im_clahe (post-CLAHE image array)  
 
@@ -290,9 +292,11 @@ Independently, functions defined within each module were written such that they 
             return im_clahe
 
 ###  downsample  
+Downsample randomly selects "num_points" of the brightest points from the original image and returns a numpy array points as with x, y, z, brightness as its columns.  
+
 * Parameter: im (Numpy array representing brain after im_clahe, or can be loaded from .nii)  
 * Parameter: num_points (Number of final "brightest points" maximum to consider in the later CSVs).
-* Return: points (numpy array with x, y, z, regionID).
+* Return: points (numpy array with x, y, z, brightness).
 
         def downsample(im, num_points=10000):
             """
