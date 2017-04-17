@@ -18,7 +18,7 @@ Independently, functions defined within each module were written such that they 
 ## Functions for downloading images from the NeuroData servers
 
 ### get_raw_brain  
-* Parameter: inToken (String representation of a raw brain on NeuroData's servers)  
+* Parameter: inToken (String representation of a raw brain on NeuroData's servers)
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Parameter: resolution (Resolution to download brain, defaults to 5)  
 * Parameter: save (Boolean on whether to save a local copy of the image, defaults to False)  
