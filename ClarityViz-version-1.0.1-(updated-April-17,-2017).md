@@ -26,15 +26,16 @@ Independently, functions defined within each module were written such that they 
 * Return: inImg (The brain of interest as an sitk image)
 
     def get_raw_brain(inToken, cert_path, resolution=5, save=False, output_path=None):
-    server = "dev.neurodata.io"
-    userToken = txtRead(cert_path).strip()
-    
-    inImg = imgDownload(inToken, resolution=5, server=server, userToken=userToken)
-    if output_path == None:
-        output_path = inToken + "_raw.nii"
-    if save:
-        imgWrite(inImg, str(output_path))
+        server = "dev.neurodata.io"
+        userToken = txtRead(cert_path).strip()
+        
+        inImg = imgDownload(inToken, resolution=5, server=server, userToken=userToken)
+        if output_path == None:
+            output_path = inToken + "_raw.nii"
+        if save:
+            imgWrite(inImg, str(output_path))
 
-    return inImg
+        return inImg
 
+### get_atlas_brain
 
