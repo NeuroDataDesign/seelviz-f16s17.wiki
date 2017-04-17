@@ -132,6 +132,11 @@ Independently, functions defined within each module were written such that they 
 ##  Function for LDDMM registration (see Jupyter example [here](https://github.com/neurodata/ndreg/blob/master/doc/s275_Registration.ipynb))
 
 ### register
+* Parameter: token (String representation of a raw brain on NeuroData's servers)  
+* Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
+* Parameter: orientation (String representation of orientation (such as LSA, RPS, etc).
+* Parameter: resolution (Integer value corresponding to size with which we download the image from NeuroData's server)
+* Return: inImg_lddmm, refAnnoImg (The raw image after LDDMM and the reference annotated image, respectively)
 
         def register(token, cert_path, orientation, resolution=5, raw_im=None, atlas=None, annotate=None):
             """
@@ -251,3 +256,35 @@ Independently, functions defined within each module were written such that they 
             print "Completed registration!"
     
             return inImg_lddmm, refAnnoImg
+
+##  Functions for data processing
+
+###  apply_CLAHE
+* Parameter: input_path (String to path of registered .nii of the brain)  
+* Return: im_clahe (post-CLAHE image array)  
+
+        def apply_clahe(input_path):
+            """
+            Applies clahe to the specified brain image.
+            :param input_path: The path to the registered .nii file of the brain.
+            :return: The clahe image array.
+            """
+            im = nib.load(input_path)
+            im = im.get_data()
+
+            x_value = im.shape[0]
+            y_value = im.shape[1]
+            z_value = im.shape[2]
+
+            im_flat = im.reshape(-1)
+
+            clahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8))
+            cl1 = clahe.apply(im_flat)
+    
+            #c11 = exposure.equalize_adapthist(im_flat, clip_limit=2.0);
+
+            im_clahe = cl1.reshape(x_value, y_value, z_value)
+            #debugging:
+            print "Completed CLAHE!"
+    
+            return im_clahe
