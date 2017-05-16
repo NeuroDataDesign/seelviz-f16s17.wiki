@@ -1,6 +1,6 @@
 # Introduction
 
-The ClarityViz 1.0.1 module has two main components - the [Analysis module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/Tony/scripts/april10/analysis3.py) and the [Tractography module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/algorithms/tractography.py).  The Analysis module includes functions to:  
+The ClarityViz 1.0.2 module has two main components - the [Analysis module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/Tony/scripts/analysis.py) and the [Tractography module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/algorithms/tractography.py).  The Analysis module includes functions to:  
 
 1. Download and save raw images, atlases, and registered images from the NeuroData servers.  
 2. Generate visualizations (saved as htmls) for the registered brain images.  
