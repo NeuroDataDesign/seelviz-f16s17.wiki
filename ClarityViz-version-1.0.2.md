@@ -864,7 +864,7 @@ This function generates a color plot showing the various different regions of th
             return fig, num_points_by_region_dict
 
 ###  generate_density_graph
-As per Davi Bock's [suggestion](https://github.com/NeuroDataDesign/seelviz/issues/5) to generate a false color "density" estimate for regions, we created a plot that colors the density of the epsilon ball with the a color scheme.  An example for s275 can be seen [here](http://nbviewer.jupyter.org/github/NeuroDataDesign/seelviz/blob/gh-pages/Tony/html/april10/s275_to_ara3_density.html), with the corresponding heatmap [here](http://nbviewer.jupyter.org/github/NeuroDataDesign/seelviz/blob/gh-pages/Tony/html/april10/s275_to_ara3_density_heatmap.html).
+We generate a false color "density" estimate for regions and we create a plot that colors the density of the epsilon ball with the a color scheme.  An example for s275 can be seen [here](http://nbviewer.jupyter.org/github/NeuroDataDesign/seelviz/blob/gh-pages/Tony/html/april10/s275_to_ara3_density.html), with the corresponding heatmap [here](http://nbviewer.jupyter.org/github/NeuroDataDesign/seelviz/blob/gh-pages/Tony/html/april10/s275_to_ara3_density_heatmap.html).
 
 * Parameter: graph_path (filepath to the graphml networkX object)
 * Parameter: output_path (filepath to which the .html will be saved) 
