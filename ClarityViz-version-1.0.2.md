@@ -1,6 +1,6 @@
 # Introduction
 
-The ClarityViz 1.0.2 module has two main components - the [Analysis module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/Tony/scripts/analysis.py) and the [Tractography module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/algorithms/tractography.py).  The Analysis module includes functions to:  
+The ClarityViz 1.0.2 module has two main components - the [Analysis module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/Tony/scripts/analysis.py) and the [Tractography module](https://github.com/NeuroDataDesign/seelviz/blob/gh-pages/Tony/scripts/tractography_latest.py).  The Analysis module includes functions to:  
 
 1. Download and save raw images, atlases, and registered images from the NeuroData servers.  
 2. Generate visualizations (saved as htmls) for the registered brain images.  
@@ -1130,7 +1130,9 @@ Helper function that loads a single TIFF into a numpy array.
             :param input_path: Single image file to open.
             :return: Numpy representation of image.
             """
-            im = Image.open(folder_path + input_path)
+            # The convert tag makes sure that we're dealing with floats, not uint8
+            # This prevents underflow.
+            im = Image.open(folder_path + input_path).convert("F")
             # im.show()
 
             imarray = np.array(im)
@@ -1154,15 +1156,51 @@ Function that loads an entire TIFF stack into a numpy array.
             :return: Numpy array of tiff stack.
             """
             im_list = [];
+            file_list = [];
             for filename in os.listdir(input_path):
-                if filename.endswith(".tiff"):
-                    # print(os.path.join(directory, filename))
-                    im_arr = tiff_to_array(input_path, filename)
-                    im_list.append(im_arr)
+                if filename.endswith(".tiff") or filename.endswith(".tif"):
+                    file_list.append(filename);
+
+            sorted_file_list = sorted(file_list);
+
+            for image in sorted_file_list:
+                im_arr = tiff_to_array(input_path, image)
+                im_list.append(im_arr)
 
             s = np.stack(im_list, axis=2)
-            print s.shape
-            return s
+            return s;
+
+### tiff_stack_to_nii
+Function that loads an entire TIFF stack and saves it as a numpy array.
+
+* Parameter: input_path (Path to the folder containing the TIFF stack)
+* Parameter: filesave (Name to save the nifti stack as)
+
+        def tiff_stack_to_nii(input_path, filesave):
+            """
+            Function takes input_path, which should should lead to a directory.
+            Loads all TIFFs in input_path, then generates numpy arrays from the
+            TIFF stack by calling tiff_to_array helper function.  Make sure TIFF
+            images are ordered in numerical order.  Then it saves the numpy array
+            as a nifti image.
+            :param input_path: Folder or directory containing .tiff stack.
+            :param filesave: Name to save the nifti stack as
+            """
+            im_list = [];
+            file_list = [];
+            for filename in os.listdir(input_path):
+                if filename.endswith(".tiff") or filename.endswith(".tif"):
+                    file_list.append(filename);
+    
+            sorted_file_list = sorted(file_list);
+    
+            for image in sorted_file_list:
+                im_arr = tiff_to_array(input_path, filename)
+                im_list.append(im_arr)
+        
+            s = np.stack(im_list, axis=2)
+            nifti_data = nib.Nifti1Image(s, affine=np.eye(4));
+            nib.save(nifti_data, str(filesave) + '.nii.gz');
 
 ## Generate structure tensor
 
@@ -1265,33 +1303,46 @@ Generates the FSL format structure tensor for use in visualizing fibers and trac
 * Parameter: angleArr (list containing all angle values to iterate over)
 * Return:  tensorfsl (numpy image array containing tensor in FSL format)
 
-        def generate_FSL_structure_tensor(img_data, filename, dogsigmaArr=[1], gausigmaArr=[2.3], angleArr=[25]):
+        def generate_FSL_and_DTK_structure_tensor(img_data, filename, dogsigmaArr=[1], gausigmaArr=[2.3], angleArr=[25]):
             """
             Function takes a numpy array (from TIFF_stack_to_array) and saves output
-            FSL structure tensor as filename string. Allows inputting alternate dogsigmaArr,
+            FSL/DTK structure tensors as filename string. Allows inputting alternate dogsigmaArr,
             gausigmaArr, angleArr, although defaults to currently to parameters from MATLAB script.
-            Also returns tensorfsl (the tensor fsl structure) image numpy array.
-
+            Also returns tensorfsl / tensorDTK (the tensor fsl/DTK structure) image numpy arrays.
             ## Parameters (the script loops through all parameters and saves each result automatically)
             # dogsigmaArr = [1]; Sigma values for derivative of gaussian filter, recommended value: 0.6 - 1.3 (based on actual data)
             # gausigmaArr = [2.3]; Sigma values for gaussian filter, recommended value: 1.3 - 2.3 (based on actual data)
             # angleArr = [25]; Angle thresholds for fiber tracking, recommended value: 20 - 30.
-
             Follows code from MATLAB CAPTURE scripts.
-
             :param img_data: Numpy array of image, typically from tiff_stack_to_array called on a directory of TIFFs.
             :param filename: Name to save the FSL structure tensor as.
             :param dogsigmaArr: Sigma values for derivative of Gaussian filter, with recommended values between 0.6 - 1.3.
-            :param gausigmaArr: Sigma values for Gaussian filter, with recommended values between 1.3 - 2.3.
-            :param angleArr: Angle threshold for fiber tracking, with recommended values between 20 - 30.
+            :param gausigmaArr: Sigma values for Gaussian filter, with recommended values between 1.3 - 2.3. (?)
+            :param angleArr: Angle threshold for fiber tracking, with recommended values between 20 - 30. (?)
             :return tensorfsl: TensorFSL format of structure tensor (upper triangular matrix)
+            :return tensordtk: TensorDTK format of structure tensor (upper triangular matrix)
             """
-            for jj in range(len(dogsigmaArr)):
-                dogsigma = dogsigmaArr[jj];
+    
+            # Helper function similar to MATLAB
+            def cropvol(vol, sz):
+                print np.size(vol);
+                vol[0:sz, :, :, :] = 0;
+                vol[-1-sz+1:-1, :, :, :] = 0;
+
+                vol[:, 0:sz, :, :] = 0;
+                vol[:, -1-sz+1:-1, :, :] = 0;
+
+                vol[:, :, 0:sz, :] = 0;
+                vol[:, :, -1-sz+1:-1, :] = 0;
+                return vol;
+    
+            for ii in range(len(dogsigmaArr)):
+                dogsigma = dogsigmaArr[ii];
                 print "Start DoG Sigma on " + str(dogsigma);
 
                 # Generate dog kernels
                 dogkercc = doggen([dogsigma, dogsigma, dogsigma]);
+                dogkercc.astype('float32');
                 dogkercc = np.transpose(dogkercc, (0, 2, 1));  # annoying
 
                 #print dogkercc.shape;
@@ -1304,99 +1355,109 @@ Generates the FSL format structure tensor for use in visualizing fibers and trac
 
                 #print dogkerzz[:, :, 0];
 
-                # Compute gradients
-                grr = signal.convolve(img_data, dogkerrr, 'same');
+                for jj in range(len(gausigmaArr)):
+                    gausigma = gausigmaArr[jj];
 
-                #print grr[:, :, 0];
-
-                gcc = signal.convolve(img_data, dogkercc, 'same');
-
-                #print gcc[:, :, 0];
-
-                gzz = signal.convolve(img_data, dogkerzz, 'same');
-
-                #print gzz[:, :, 0];
-
-                # Compute gradient products
-                gprrrr = np.multiply(grr, grr);
-
-                #print gprrrr[:, :, 0];
-
-                gprrcc = np.multiply(grr, gcc);
-
-                #print gprrcc[:, :, 0];
-
-                gprrzz = np.multiply(grr, gzz);
-
-                #print gprrzz[:, :, 0]
-
-                gpcccc = np.multiply(gcc, gcc);
-                gpcczz = np.multiply(gcc, gzz);
-                gpzzzz = np.multiply(gzz, gzz);
-
-                # Compute gradient amplitudes
-                # print ga.dtype;
-                ga = np.sqrt(gprrrr + gpcccc + gpzzzz);
-
-                #print ga[:, :, 0];
-
-                #print "GA SHAPE:"
-                #print ga.shape;
-
-                # Convert numpy ndarray object to Nifti data type
-                gradient_amplitudes_data = nib.Nifti1Image(ga, affine=np.eye(4));
-
-                # Save gradient amplitudes image 
-                nib.save(gradient_amplitudes_data, 'gradient_amplitudes.nii');
-
-                # Compute gradient vectors
-                gv = np.concatenate((grr[..., np.newaxis], gcc[..., np.newaxis], gzz[..., np.newaxis]), axis = 3);
-
-                #print gv[:, :, 0, 0];
-
-                gv = np.divide(gv, np.tile(ga[..., None], [1, 1, 1, 3]));
-                #print gv[:, :, 0, 1];
-
-                #print "GV SHAPE:"
-                #print gv.shape;
-
-                # Convert numpy ndarray object to Nifti data type
-                gradient_vectors_data = nib.Nifti1Image(gv, affine=np.eye(4));
-
-                # Save gradient vectors
-                nib.save(gradient_vectors_data, 'gradient_vectors.nii');
-
-                # Compute structure tensor
-                for kk in range(len(gausigmaArr)):
-                    gausigma = gausigmaArr[kk];
                     print "Start Gauss Sigma with gausigma = " + str(gausigma);
 
                     print "Generating Gaussian kernel..."
                     gaussker = np.single(gaussgen([gausigma, gausigma, gausigma]));
 
+                    # Generate half size kernel
+                    halfsz = (max(len(dogkercc), len(gaussker)) + 1) / 2;
+
+                    # Compute gradients
+                    grr = signal.convolve((img_data).astype('float64'), dogkerrr.astype('float64'), 'same');
+                    grr.astype('float64');
+
+                    #print grr[:, :, 0];
+
+                    gcc = signal.convolve(img_data.astype('float64'), dogkercc.astype('float64'), 'same');
+                    gcc.astype('float64');
+
+                    #print gcc[:, :, 0];
+
+                    gzz = signal.convolve(img_data.astype('float64'), dogkerzz.astype('float64'), 'same');
+                    gzz.astype('float64');
+
+                    #print gzz[:, :, 0];
+
+                    # Compute gradient products
+                    gprrrr = np.multiply(grr.astype('float64'), grr.astype('float64'));
+
+                    #print gprrrr[:, :, 0];
+
+                    gprrcc = np.multiply(grr.astype('float64'), gcc.astype('float64'));
+
+                    #print gprrcc[:, :, 0];
+
+                    gprrzz = np.multiply(grr.astype('float64'), gzz.astype('float64'));
+
+                    #print gprrzz[:, :, 0]
+
+                    gpcccc = np.multiply(gcc.astype('float64'), gcc.astype('float64'));
+                    gpcczz = np.multiply(gcc.astype('float64'), gzz.astype('float64'));
+                    gpzzzz = np.multiply(gzz.astype('float64'), gzz.astype('float64'));
+
+                    # Compute gradient amplitudes
+                    # print ga.dtype;
+                    ga = np.sqrt(gprrrr + gpcccc + gpzzzz);
+
+                    #print ga[:, :, 0];
+
+                    #print "GA SHAPE:"
+                    #print ga.shape;
+
+                    # Convert numpy ndarray object to Nifti data type
+                    gradient_amplitudes_data = nib.Nifti1Image(ga, affine=np.eye(4));
+
+                    # Save gradient amplitudes image 
+                    nib.save(gradient_amplitudes_data, 'gradient_amplitudes.nii.gz');
+
+                    # Compute gradient vectors
+                    gv = np.concatenate((grr[..., np.newaxis], gcc[..., np.newaxis], gzz[..., np.newaxis]), axis = 3);
+
+                    #print gv[:, :, 0, 0];
+
+                    gv = np.divide(gv, np.tile(ga[..., None], [1, 1, 1, 3]));
+                    #print gv[:, :, 0, 1];
+
+                    #print "GV SHAPE:"
+                    #print gv.shape;
+
+                    # Convert numpy ndarray object to Nifti data type
+                    gradient_vectors_data = nib.Nifti1Image(gv, affine=np.eye(4));
+
+                    # Save gradient vectors
+                    nib.save(gradient_vectors_data, 'gradient_vectors.nii.gz');
+
                     #print gaussker[:, :, 0];
 
                     print "Blurring gradient products..."
-                    gprrrrgauss = signal.convolve(gprrrr, gaussker, "same");
+                    gprrrrgauss = signal.convolve(gprrrr.astype('float64'), gaussker.astype('float64'), "same");
 
                     #print gprrrrgauss[:, :, 0];
 
-                    gprrccgauss = signal.convolve(gprrcc, gaussker, "same");
+                    gprrccgauss = signal.convolve(gprrcc.astype('float64'), gaussker.astype('float64'), "same");
 
                     #print gprrccgauss[:, :, 0];
 
-                    gprrzzgauss = signal.convolve(gprrzz, gaussker, "same");
-                    gpccccgauss = signal.convolve(gpcccc, gaussker, "same");
-                    gpcczzgauss = signal.convolve(gpcczz, gaussker, "same");
-                    gpzzzzgauss = signal.convolve(gpzzzz, gaussker, "same");
+                    gprrzzgauss = signal.convolve(gprrzz.astype('float64'), gaussker.astype('float64'), "same");
+                    gpccccgauss = signal.convolve(gpcccc.astype('float64'), gaussker.astype('float64'), "same");
+                    gpcczzgauss = signal.convolve(gpcczz.astype('float64'), gaussker.astype('float64'), "same");
+                    gpzzzzgauss = signal.convolve(gpzzzz.astype('float64'), gaussker.astype('float64'), "same");
 
                     print "Saving a copy for this Gaussian sigma..."
                     tensorfsl = np.concatenate((gprrrrgauss[..., np.newaxis], gprrccgauss[..., np.newaxis], gprrzzgauss[..., np.newaxis], gpccccgauss[..., np.newaxis], gpcczzgauss[..., np.newaxis], gpzzzzgauss[..., np.newaxis]), axis = 3);
+            
+                    tensordtk = np.concatenate((gprrrrgauss[..., np.newaxis], gprrccgauss[..., np.newaxis], gpccccgauss[..., np.newaxis], gprrzzgauss[..., np.newaxis], gpcczzgauss[..., np.newaxis], gpzzzzgauss[..., np.newaxis]), axis = 3);
 
                      # Convert numpy ndarray object to Nifti data type
-                    tensor_fsl_data = nib.Nifti1Image(tensorfsl, affine=np.eye(4));
+                    tensor_fsl_data = nib.Nifti1Image(cropvol(tensorfsl, halfsz), affine=np.eye(4));
+                    tensor_dtk_data = nib.Nifti1Image(cropvol(tensordtk, halfsz), affine=np.eye(4));
 
-                    nib.save(tensor_fsl_data, str(filename) + "dogsigma_" + str(jj) + "gausigma_" + str(kk) + 'tensorfsl.nii');
+                    nib.save(tensor_fsl_data, str(filename) + "dogsigma_" + str(dogsigma) + "gausigma_" + str(gausigma) + 'tensorfsl.nii.gz');
+                    nib.save(tensor_dtk_data, str(filename) + "dogsigma_" + str(dogsigma) + "gausigma_" + str(gausigma) + 'tensordtk.nii.gz');
 
             print 'Completed computing structure tensor on ' + str(filename) + '!'
-            return tensorfsl
+            return tensorfsl, tensordtk
