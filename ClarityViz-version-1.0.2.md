@@ -27,7 +27,7 @@ Gets a raw brain with its default channel from the NeuroData servers.   Note tha
 * Parameter: output_path (String representation to output path for where to save file if save = True)  
 * Return: inImg (The brain of interest as an sitk image)
 
-        def get_raw_brain(inToken, cert_path, resolution=5, save=False, output_path=None):
+        def get_raw_brain(inToken, resolution=5, save=False, output_path=None):
             """
             Gets raw brain from inToken from NeuroData servers (must be valid token).
             :param inToken: The token for the brain of interest, from NeuroData.
@@ -55,7 +55,7 @@ Gets the average channel atlas brain (currently [Allen Rat Atlas version 3](http
 * Parameter: output_path (String representation to output path for where to save file if save = True)  
 * Return: refImg (The atlas average channel as an sitk image)
 
-        def get_atlas(cert_path, save=False, output_path=None):
+        def get_atlas(save=False, output_path=None):
             """
             Gets average channel atlas from NeuroData servers (defaults to ara3).
             :param save: Boolean that determines whether to save a local copy, defaults to false
@@ -83,7 +83,7 @@ Gets the annotation channel atlas from the NeuroData servers, for use later on w
 * Parameter: output_path (String representation to output path for where to save file if save = True)  
 * Return: refImg (The atlas annotation channel as an sitk image)
 
-        def get_atlas_annotate(cert_path, save=False, output_path=None):
+        def get_atlas_annotate(save=False, output_path=None):
             """
             Gets annotation channel atlas from NeuroData servers (defaults to ara3).
             :param save: Boolean that determines whether to save a local copy, defaults to false
@@ -110,7 +110,7 @@ If a brain token was already registered (publicly available tokens which include
 * Parameter: cert_path (String representation of filepath to .pem certificate for accessing NeuroData's servers)  
 * Return: download (The downloaded registered brain as an sitk image)
 
-        def get_registered(token, cert_path):
+        def get_registered(token):
             """
             Gets a copy of the already-registered brain from the NeuroData servers.  This is the equivalent of the inAnnoImg
             that Kwame uploads after he completes registration.  Must be on this list: https://dev.neurodata.io/nd/ca/public_tokens/
@@ -307,28 +307,26 @@ Downsample randomly selects "num_points" of the brightest points from the origin
 * Parameter: num_points (Number of final "brightest points" maximum to consider in the later CSVs).
 * Return: points (numpy array with x, y, z, brightness).
 
-        def downsample(im, num_points=10000):
+        def extract_bright_points(im, num_points=10000, bp_percentile=0.75, optimize=True):
             """
             Function to extract points data from a np array representing a brain (i.e. an object loaded
             from a .nii file).
             :param im: The image array.
             :param num_points: The desired number of points to be downsampled to.
+            :param bp_percentile: The bright points percentile.
             :param optimize:
             :return: The bright points in a np array.
             """
             # obtaining threshold
-            percentile = 0.4
             (values, bins) = np.histogram(im, bins=1000)
             cumValues = np.cumsum(values).astype(float)
             cumValues = (cumValues - cumValues.min()) / cumValues.ptp()
 
-            maxIndex = np.argmax(cumValues > percentile) - 1
+            maxIndex = np.argmax(cumValues > bp_percentile) - 1
             threshold = bins[maxIndex]
             print(threshold)
 
             total = im.shape[0] * im.shape[1] * im.shape[2]
-            #     print("Coverting to points...\ntoken=%s\ntotal=%d\nmax=%f\nthreshold=%f\nnum_points=%d" \
-            #           %(self._token,total,self._max,threshold,num_points))
             print("(This will take couple minutes)")
             # threshold
             im_max = np.max(im)
@@ -354,26 +352,18 @@ Downsample randomly selects "num_points" of the brightest points from the origin
                 raise ValueError("Number of points given should be at most equal to total points: %d" % total_points)
             fraction = num_points / float(total_points)
 
-            if fraction < 1.0:
-                # np.random.random returns random floats in the half-open interval [0.0, 1.0)
-                filt = np.random.random(size=l) < fraction
-                print('v.shape:')
-                print(l)
-                #         print('x.size before downsample: %d' % x.size)
-                #         print('y.size before downsample: %d' % y.size)
-                #         print('z.size before downsample: %d' % z.size)
-                print('v.size before downsample: %d' % v.size)
-                x = x[filt]
-                y = y[filt]
-                z = z[filt]
-                v = v[filt]
-                #         print('x.size after downsample: %d' % x.size)
-                #         print('y.size after downsample: %d' % y.size)
-                #         print('z.size after downsample: %d' % z.size)
-                print('v.size after downsample: %d' % v.size)
             points = np.vstack([x, y, z, v])
             points = np.transpose(points)
-            print("Output num points: %d" % (points.shape[0]))
+
+            # reverse sorting (high to low) by the 4th column, brightness
+            points = points[points[:,3].argsort()[::-1]]
+            print("post percentile threshold num points: %d" % (points.shape[0]))
+
+            # if number of bright points is > than num_points requested, curtail the array
+            if len(points) > num_points:
+                points = points[0:num_points]
+
+            print("final num points: %d" % (points.shape[0]))
             print("Finished")
             return points
 
@@ -471,16 +461,22 @@ This helper function appends a column to the CSV, with the additional column rep
             :param anno_path: File path for the annotations csv.
             :param output_path: Output file path for where to save the regions csv.
             :return: Array with additional 5th column being the region IDs.
+            :return uniq: List containing regionIDs of all unique regions
             """
             atlas = nib.load(anno_path)  # <- atlas .nii image
             atlas_data = atlas.get_data()
 
-            points = np.genfromtxt(points_path, delimiter=',')
+            points = np.genfromtxt(points_path, delimiter=',', dtype=int)
 
             locations = points[:, 0:3]
 
+            regions = []
+
             # getting the region numbers
-            regions = [atlas_data[l[0], l[1], l[2]] for l in locations]
+            for i in range(len(locations)):
+                point = locations[i]
+                region = atlas_data[point[0], point[1], point[2]]
+                regions.append(region)
 
             outfile = open(output_path, 'w')
             infile = open(points_path, 'r')
@@ -499,7 +495,7 @@ This helper function appends a column to the CSV, with the additional column rep
             print uniq
 
             p = np.genfromtxt(output_path, delimiter=',')
-            return p
+            return p, uniq
 
 ###  create_graph
 This helper function loads the CSV into networkX and calculates epsilon-ball connectivity using a set radius.  The current process takes a long time.  The function returns a networkX object and also saves a .graphml file.
